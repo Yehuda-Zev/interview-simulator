@@ -19,6 +19,9 @@ suggestion, highlighted fillers, replay question, progress chart, print/PDF.
     $env:OPENAI_API_KEY="..."
     $env:DEV_LOGIN="1"
     flask --app app run
+
+Instead of setting variables each time, you can put them in a `.env` file in this folder
+(`KEY=value`, one per line). It is git-ignored.
 Open http://localhost:5000 and click "Local test sign-in".
 To open Team view locally, also set `$env:TEAM_EMAILS="student@example.com"`.
 
