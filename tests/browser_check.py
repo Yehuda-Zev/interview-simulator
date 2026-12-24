@@ -13,6 +13,7 @@ ai.report = lambda i, r, ans: {"answers": [{"number": a["number"], "note": "Clea
     "situation": True, "task": False, "action": True, "result": True,
     "stronger_opening": "At Acme I cleared forty bugs before release."} for a in ans],
     "fixes": [{"title": f"Fix {n}", "detail": "State the measurable result first.", "answer": 1} for n in (1,2,3)]}
+ai.speakers = lambda *a: [{"speaker": "candidate", "start": 0, "end": 60}]
 threading.Thread(target=lambda: web.app.run(port=5055), daemon=True).start()
 with sync_playwright() as p:
     br = p.chromium.launch(args=["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"])
@@ -30,6 +31,7 @@ with sync_playwright() as p:
         pg.click("text=I accept")
         pg.click("#mic"); pg.wait_for_selector("#start:not([disabled])", timeout=15000); shot("setup")
         pg.click("#start"); pg.wait_for_url("**/interview/**"); pg.click("#main")
+        pg.wait_for_timeout(3500); shot("intro"); pg.click("#main")
         for k in range(6):
             pg.wait_for_selector("#main:has-text('Done answering')", timeout=30000)
             pg.wait_for_timeout(1500)

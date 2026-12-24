@@ -1,5 +1,5 @@
 """All OpenAI calls. Every attempt is logged; each step is retried once."""
-import os, json, time, requests
+import os, json, time, base64, requests
 from db import Session, AILog
 
 PROMPT_VERSION = "v1"
@@ -9,6 +9,9 @@ STT_MODEL = os.environ.get("STT_MODEL", "whisper-1")
 API = "https://api.openai.com/v1"
 IN_PRICE, OUT_PRICE = 0.10 / 1e6, 0.50 / 1e6   # USD per token
 STT_PRICE_PER_MIN = 0.006
+
+# Matches speech to the intro clip. OpenAI retires this model on 2027-02-26.
+VOICE_MODEL = "gpt-4o-transcribe-diarize"
 
 class AIError(Exception):
     pass
@@ -120,3 +123,20 @@ def transcribe(interview_id, audio, mime):
         return ({"text": b.get("text", "").strip(), "words": words},
                 b.get("duration", 0)/60*STT_PRICE_PER_MIN)
     return _run(interview_id, "transcription", STT_MODEL, f"{len(audio)} bytes of {mime}", fn)
+
+def speakers(interview_id, audio, mime, sample, sample_mime):
+    """Who spoke when. The intro clip's voice is labelled 'candidate'."""
+    ext = "mp4" if "mp4" in mime else "ogg" if "ogg" in mime else "webm"
+    ref = f"data:{sample_mime.split(';')[0]};base64,{base64.b64encode(sample).decode()}"
+    def fn():
+        r = requests.post(API + "/audio/transcriptions", headers=_headers(), timeout=60,
+            files={"file": ("answer." + ext, audio, mime)},
+            data={"model": VOICE_MODEL, "response_format": "diarized_json",
+                  "chunking_strategy": "auto", "known_speaker_names[]": "candidate",
+                  "known_speaker_references[]": ref})
+        r.raise_for_status()
+        segs = [{"speaker": s["speaker"], "start": s["start"], "end": s["end"]}
+                for s in r.json()["segments"]]
+        cost = max((s["end"] for s in segs), default=0) / 60 * STT_PRICE_PER_MIN
+        return segs, cost
+    return _run(interview_id, "speaker match", VOICE_MODEL, f"{len(audio)} bytes of {mime}", fn)

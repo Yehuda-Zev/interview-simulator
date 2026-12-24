@@ -32,6 +32,53 @@ function stopCaptions() {
   r?.abort();
 }
 
+let needVoice = room.dataset.voice === '0';
+
+function showIntro() {
+  $('label').textContent = 'Voice check';
+  $('question').textContent = 'Say: “Hi, my name is ___, and I’m ready to start my interview.”';
+  $('note').textContent = 'This lets us ignore other voices. The clip is saved with your interview.';
+  $('timerRow').hidden = true;
+  $('skip').hidden = false;
+}
+
+// records up to 9 seconds; the matching service needs between 2 and 10
+function recordIntro() {
+  chunks = [];
+  recorder = new MediaRecorder(stream, { audioBitsPerSecond: 32000 });
+  recorder.ondataavailable = e => e.data.size && chunks.push(e.data);
+  recorder.start();
+  startedAt = performance.now();
+  setState('intro', 'Recording your intro…', 'Done');
+  clock = setTimeout(saveIntro, 9000);
+}
+
+async function saveIntro() {
+  if (state !== 'intro') return;
+  if (performance.now() - startedAt < 3000) { $('err').textContent = 'Keep going for a few seconds.'; return; }
+  $('err').textContent = '';
+  setState('thinking', 'Saving your intro…', 'Please wait…');
+  clearTimeout(clock);
+  const clip = await stopRecording();
+  const form = new FormData();
+  form.append('audio', clip.blob, 'intro');
+  try {
+    await api(`/api/interviews/${room.dataset.interview}/voice`, { body: form });
+    startInterview();
+  } catch (e) {
+    $('err').textContent = e.message;
+    setState('retry-intro', 'Let’s try that again.', 'Record intro');
+  }
+}
+
+function startInterview() {
+  needVoice = false;
+  $('skip').hidden = true;
+  $('timerRow').hidden = false;
+  $('note').textContent = '';
+  ask();
+}
+
 function show() {
   $('label').textContent = turn.label;
   $('question').textContent = turn.text;
@@ -113,6 +160,7 @@ async function send() {
     const p = document.createElement('p');
     p.textContent = `${turn.text} — ${data.transcript}`;
     $('transcript').prepend(p);
+    $('note').textContent = data.ignored ? 'We heard another voice and left it out of your answer.' : '';
     if (data.report) return leave(data.report);
     turn = data.turn;
     ask();
@@ -134,11 +182,22 @@ $('main').onclick = async () => {
     window.speechSynthesis?.speak(new SpeechSynthesisUtterance(' '));
     try { stream = await openMic(); } catch (e) { $('err').textContent = e.message; return; }
     watchLevel(stream);
-    ask();
-  } else if (state === 'answering') done();
+    if (needVoice) recordIntro(); else startInterview();
+  } else if (state === 'intro') saveIntro();
+  else if (state === 'retry-intro') recordIntro();
+  else if (state === 'answering') done();
   else if (state === 'repeat') record();
   else if (state === 'resend') send();
   else if (state === 'over') leave(pending);
+};
+
+$('skip').onclick = async () => {
+  state = 'thinking';
+  clearTimeout(clock);
+  await stopRecording();
+  try { stream = stream || await openMic(); } catch (e) { state = 'ready'; $('err').textContent = e.message; return; }
+  window.speechSynthesis?.speak(new SpeechSynthesisUtterance(' '));
+  startInterview();
 };
 
 $('replay').onclick = async () => {   // restart the answer so the voice isn't recorded
@@ -157,4 +216,4 @@ $('end').onclick = async () => {
 
 $('showT').onchange = e => { $('captions').hidden = !e.target.checked; };
 window.addEventListener('beforeunload', e => { if (state !== 'over' && state !== 'ready') e.preventDefault(); });
-show();
+if (needVoice) showIntro(); else show();

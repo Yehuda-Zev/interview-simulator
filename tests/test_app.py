@@ -116,3 +116,31 @@ def test_real_ai_retries_once_then_fails(monkeypatch):
     with pytest.raises(ai.AIError):
         ai.questions("id", "", 3)
     assert len(calls) == 2
+
+def test_other_voice_is_left_out(monkeypatch):
+    monkeypatch.setattr(ai, "transcribe", lambda *a: {"text": "I fixed it. Dinner is ready! Then we shipped.",
+        "words": [{"w": w, "s": i, "e": i + 0.5} for i, w in
+                  enumerate("I fixed it Dinner is ready Then we shipped".split())]})
+    monkeypatch.setattr(ai, "speakers", lambda *a: [
+        {"speaker": "candidate", "start": 0, "end": 2.9}, {"speaker": "A", "start": 3, "end": 5.9},
+        {"speaker": "candidate", "start": 6, "end": 9}])
+    c = accept("v@x.com")
+    iid = start(c).json["url"].split("/")[-1]
+    r = post(c, f"/api/interviews/{iid}/voice", content_type="multipart/form-data",
+             data={"audio": (io.BytesIO(b"x" * 2000), "i.webm", "audio/webm")})
+    assert r.status_code == 200
+    body = answer(c, turn_of(c, iid)).json
+    assert body["transcript"] == "I fixed it. Then we shipped." and body["ignored"]
+    assert "Dinner is ready!" in c.get(f"/report/{iid}").text
+
+def test_voice_match_problems_keep_everything(monkeypatch):
+    from voice import only_candidate
+    words = [{"w": "hi", "s": 0, "e": 1}]
+    assert only_candidate("hi", words, [{"speaker": "A", "start": 0, "end": 1}]) == ("hi", words, "")
+    def boom(*a): raise ai.AIError("x")
+    monkeypatch.setattr(ai, "speakers", boom)
+    c = accept("w@x.com")
+    iid = start(c).json["url"].split("/")[-1]
+    post(c, f"/api/interviews/{iid}/voice", content_type="multipart/form-data",
+         data={"audio": (io.BytesIO(b"x" * 2000), "i.webm", "audio/webm")})
+    assert answer(c, turn_of(c, iid)).json["transcript"] == TEXT

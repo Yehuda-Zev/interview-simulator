@@ -1,4 +1,5 @@
 import os, json, secrets
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from functools import wraps
 from urllib.parse import urlencode
@@ -12,8 +13,9 @@ from sqlalchemy import select, func
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 import ai
-from db import Session, User, Interview, Turn, AILog, now
+from db import Session, User, Interview, Turn, AILog, VoiceSample, Ignored, now
 from measures import measure, FILLER_RE
+from voice import only_candidate
 
 PROD = bool(os.environ.get("RENDER"))
 if PROD and not os.environ.get("SECRET_KEY"):
@@ -209,7 +211,8 @@ def interview_page(iid):
     it = visible(iid, owner_only=True)
     if it.ended_at:
         return redirect(url_for("report_page", iid=iid))
-    return render_template("interview.html", it=it, turn=turn_json(it, it.turns[-1]))
+    return render_template("interview.html", it=it, turn=turn_json(it, it.turns[-1]),
+                           has_voice=g.db.get(VoiceSample, iid) is not None)
 
 @app.route("/report/<iid>")
 @signed_in
@@ -218,7 +221,9 @@ def report_page(iid):
     answered = [t for t in it.turns if t.transcript]
     logs = g.db.scalars(select(AILog).where(AILog.interview_id == iid).order_by(AILog.id)
                         ).all() if staff(g.user) else []
-    return render_template("report.html", it=it, turns=answered, logs=logs,
+    ignored = {i.turn_id: i.text for i in g.db.scalars(
+        select(Ignored).where(Ignored.turn_id.in_([t.id for t in answered])))}
+    return render_template("report.html", it=it, turns=answered, logs=logs, ignored=ignored,
                            mine=it.user_id == g.user.id)
 
 @app.route("/audio/<int:turn_id>")
@@ -293,6 +298,7 @@ def export():
         "ended_at": i.ended_at and i.ended_at.isoformat(),
         "turns": [{"order": t.seq, "question": t.question, "transcript": t.transcript,
                    "words": t.words, "time_to_start": t.time_to_start,
+                   "ignored_other_voice": getattr(g.db.get(Ignored, t.id), "text", ""),
                    "answer_length": t.duration} for t in i.turns],
         "report": i.report, "rating": i.rating, "comment": i.comment,
         "ai_calls": logs.get(i.id, [])}
@@ -359,6 +365,34 @@ def finish(it):
         it.status, it.ended_at = "completed" if done else "ended early", now()
         g.db.commit()
 
+@app.post("/api/interviews/<iid>/voice")
+@signed_in
+def voice_sample(iid):
+    it = visible(iid, owner_only=True)
+    f = request.files.get("audio")
+    blob = f.read() if f else b""
+    if it.ended_at or not 1000 <= len(blob) <= 1_000_000:
+        return fail("We couldn't use that recording. Please try again.", 422)
+    g.db.merge(VoiceSample(interview_id=iid, audio=blob, mime=(f.mimetype or "audio/webm")[:80]))
+    g.db.commit()
+    return jsonify(ok=True)
+
+def hear(it, blob, mime):
+    """Transcribe one answer, leaving out voices that don't match the intro."""
+    sample = g.db.get(VoiceSample, it.id)
+    if not sample:
+        return ai.transcribe(it.id, blob, mime), ""
+    with ThreadPoolExecutor(2) as pool:    # in parallel, so the interviewer isn't slower
+        words = pool.submit(ai.transcribe, it.id, blob, mime)
+        who = pool.submit(ai.speakers, it.id, blob, mime, sample.audio, sample.mime)
+        r = words.result()
+        try:
+            segments = who.result()
+        except ai.AIError:
+            return r, ""      # an extra feature must never stop the interview
+    r["text"], r["words"], ignored = only_candidate(r["text"], r["words"], segments)
+    return r, ignored
+
 @app.post("/api/turns/<int:turn_id>/answer")
 @signed_in
 def answer(turn_id):
@@ -374,7 +408,7 @@ def answer(turn_id):
         t.audio, t.mime = blob, (f.mimetype or "audio/webm")[:80]
         g.db.commit()         # save the recording before calling the AI
         try:
-            r = ai.transcribe(it.id, blob, t.mime)
+            r, ignored = hear(it, blob, t.mime)
         except ai.AIError:
             return mark_failed(it)
         if not r["text"]:
@@ -383,12 +417,14 @@ def answer(turn_id):
         first = r["words"][0]["s"] if r["words"] else 0
         t.transcript, t.words = r["text"], r["words"]
         t.time_to_start, t.duration = first, max(recorded - first, 0)
+        if ignored:
+            g.db.merge(Ignored(turn_id=t.id, text=ignored))
         g.db.commit()
     try:
         new = next_turn(it, t)
     except ai.AIError:
         return mark_failed(it)
-    body = {"transcript": t.transcript}
+    body = {"transcript": t.transcript, "ignored": g.db.get(Ignored, t.id) is not None}
     if new:
         body["turn"] = turn_json(it, new)
     else:

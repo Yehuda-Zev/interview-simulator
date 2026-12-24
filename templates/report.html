@@ -39,6 +39,7 @@
       <p class="star">{% for part in ['situation','task','action','result'] %}<span class="chip {{ 'good' if a[part] else 'bad' }}">{{ '✓' if a[part] else '✗' }} {{ part|title }}</span>{% endfor %}</p>
       <p><b>A stronger opening:</b> {{ a.stronger_opening }}</p>
     {% endif %}
+    {% if ignored.get(t.id) %}<details><summary>Left out: another voice</summary><p class="muted">{{ ignored[t.id] }}</p></details>{% endif %}
     <audio controls preload="none" src="/audio/{{ t.id }}"></audio>
     <details><summary>Transcript (fillers highlighted)</summary><p>{{ t.transcript|highlight }}</p></details>
   </section>

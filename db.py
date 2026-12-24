@@ -59,6 +59,18 @@ class Turn(Base):
     time_to_start: Mapped[float | None]
     duration: Mapped[float | None]
 
+class VoiceSample(Base):
+    __tablename__ = "voice_samples"
+    interview_id: Mapped[str] = mapped_column(ForeignKey("interviews.id"), primary_key=True)
+    audio: Mapped[bytes] = mapped_column(LargeBinary)
+    mime: Mapped[str] = mapped_column(String(80))
+
+class Ignored(Base):
+    """Words left out of an answer because they were another voice."""
+    __tablename__ = "ignored_speech"
+    turn_id: Mapped[int] = mapped_column(ForeignKey("turns.id"), primary_key=True)
+    text: Mapped[str] = mapped_column(Text)
+
 class AILog(Base):
     __tablename__ = "ai_logs"
     id: Mapped[int] = mapped_column(primary_key=True)

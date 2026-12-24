@@ -5,11 +5,11 @@ Practice a behavioral interview by voice, then get specific feedback.
 ## Using it
 1. Sign in with Google and accept the recording notice.
 2. Optionally type a target role, pick Short (3) or Standard (5), and test your mic.
-3. Press **Begin**, answer aloud, press **Done answering**. Pauses never end your turn (3 min limit).
+3. Press **Begin**, record a short voice intro (or skip it), answer aloud, press **Done answering**. Pauses never end your turn (3 min limit).
 4. Read the report: top 3 fixes, per-answer notes, filler words, length, rambling, time to start.
 5. **History** replays past interviews.
 
-Beyond the spec: phone support, long-pause and pace measures, STAR check, stronger-opening
+Beyond the spec: ignoring other voices, phone support, long-pause and pace measures, STAR check, stronger-opening
 suggestion, highlighted fillers, replay question, progress chart, print/PDF.
 
 ## Run locally (Windows PowerShell)
@@ -40,6 +40,8 @@ To open Team view locally, also set `$env:TEAM_EMAILS="student@example.com"`.
   A paid instance avoids this during peer review.
 - Render's free database expires 30 days after creation.
 - Set a monthly spending limit on your OpenAI account: any Google user can run 3 interviews a day.
+- Voice matching can miss: it labels who spoke when and doesn't remove noise. Its model
+  (`gpt-4o-transcribe-diarize`) also shuts down 2027-02-26.
 - `whisper-1` shuts down 2027-02-26. Model names can be changed with `STT_MODEL` and `CHAT_MODEL`.
 - Live captions appear only on computers with browser speech recognition.
 
