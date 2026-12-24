@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="card">
+<h1>How it works</h1>
+<ol>
+  <li>Sign in with Google and accept the recording notice.</li>
+  <li>On <b>Practice</b>, optionally type a role, pick a length and test your microphone.</li>
+  <li>Press <b>Begin</b>. Listen to the question, answer aloud, then press <b>Done answering</b>. Pausing never ends your turn.</li>
+  <li>The interviewer asks 1 or 2 follow-ups per question.</li>
+  <li>Read your report. <b>History</b> keeps every interview with audio.</li>
+</ol>
+<h2>What the report measures</h2>
+<ul>
+  <li><b>Filler words:</b> um, uh, like, you know, I mean, sort of, kind of, basically. Flagged above 5 per minute.</li>
+  <li><b>Answer length:</b> flagged under 30 seconds or over 2 minutes.</li>
+  <li><b>Rambling:</b> repeating a point or never reaching a result.</li>
+  <li><b>Time to start:</b> flagged over 10 seconds.</li>
+  <li><b>Extras:</b> pauses of 3+ seconds, speaking pace, and a STAR check (Situation, Task, Action, Result).</li>
+</ul>
+<p class="muted">Counts come from automatic transcription and can be off by a little. You can start 3 interviews per day. This is practice, not a hiring judgment.</p>
+<h2>Trouble with the microphone?</h2>
+<p>Click the lock or settings icon beside the address bar, set Microphone to Allow, and reload. On iPhone: Settings → Safari → Microphone.</p>
+</div>
+{% endblock %}

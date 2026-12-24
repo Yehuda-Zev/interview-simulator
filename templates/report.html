@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Feedback report</h1>
+<p class="muted">{{ it.started_at|when }} · {{ it.target_role or "General" }} · {{ it.status }}{% if not mine %} · {{ it.user.email }}{% endif %}{% if it.deleted %} · deleted by user{% endif %}</p>
+{% if it.report %}
+  <section class="card">
+    <h2>Top 3 things to fix</h2>
+    <ol class="fixes">{% for f in it.report.fixes %}<li><b>{{ f.title }}</b><br>{{ f.detail }} <a href="#a{{ f.answer }}">See answer {{ f.answer }}</a></li>{% endfor %}</ol>
+  </section>
+{% elif turns and mine %}
+  <section class="card" id="making" data-interview="{{ it.id }}">
+    <h2 id="makingText">Writing your report…</h2>
+    <p class="muted">Usually under a minute. Keep this page open.</p>
+    <p class="error" id="err" role="alert"></p>
+    <button class="btn" id="retry" hidden>Retry</button>
+  </section>
+{% elif not turns %}
+  <section class="card"><p>No answers were recorded, so there's nothing to report on.</p><a class="btn" href="/setup">Practice again</a></section>
+{% endif %}
+
+{% for t in turns %}
+  {% set a = it.report.answers[loop.index0] if it.report and loop.index0 < it.report.answers|length else none %}
+  <section class="card" id="a{{ loop.index }}">
+    <h3>Answer {{ loop.index }}</h3>
+    <p><b>{{ t.question }}</b></p>
+    {% if a %}
+      {% set m = a.measures %}
+      <p>{{ a.note }}</p>
+      <blockquote>“{{ a.quote }}”</blockquote>
+      <div class="chips">
+        <span class="chip {{ 'bad' if m.filler_flag }}">Fillers: {{ m.fillers }} ({{ m.fillers_per_min }}/min)</span>
+        <span class="chip {{ 'bad' if m.length_flag }}">Length: {{ m.length }}s {{ '· too ' + m.length_flag if m.length_flag }}</span>
+        <span class="chip {{ 'bad' if a.rambling }}">Rambling: {{ 'yes' if a.rambling else 'no' }}</span>
+        <span class="chip {{ 'bad' if m.start_flag }}">Time to start: {{ m.time_to_start }}s</span>
+        <span class="chip">Long pauses: {{ m.pauses }}{% if m.pauses %} (longest {{ m.longest_pause }}s){% endif %}</span>
+        <span class="chip">Pace: {{ m.wpm }} words/min</span>
+      </div>
+      {% if a.rambling %}<p class="muted">Where it rambled: “{{ a.rambling_quote }}”</p>{% endif %}
+      <p class="star">{% for part in ['situation','task','action','result'] %}<span class="chip {{ 'good' if a[part] else 'bad' }}">{{ '✓' if a[part] else '✗' }} {{ part|title }}</span>{% endfor %}</p>
+      <p><b>A stronger opening:</b> {{ a.stronger_opening }}</p>
+    {% endif %}
+    <audio controls preload="none" src="/audio/{{ t.id }}"></audio>
+    <details><summary>Transcript (fillers highlighted)</summary><p>{{ t.transcript|highlight }}</p></details>
+  </section>
+{% endfor %}
+
+{% if it.report and mine %}
+  <section class="card">
+    <h2>How useful was this report?</h2>
+    <div class="stars" data-interview="{{ it.id }}">{% for n in range(1,6) %}<button class="btn secondary {{ 'picked' if it.rating == n }}" data-score="{{ n }}">{{ n }}</button>{% endfor %}</div>
+    <textarea id="comment" maxlength="1000" placeholder="Comment (optional)">{{ it.comment or "" }}</textarea>
+    <button class="btn" id="saveRating">Save rating</button>
+    <span id="rateStatus" role="status"></span>
+  </section>
+  <div class="actions"><a class="btn" href="/setup">Practice again</a><button class="btn secondary" id="print">Print or save PDF</button></div>
+{% elif it.rating %}
+  <section class="card"><b>User rating:</b> {{ it.rating }}/5 {{ it.comment }}</section>
+{% endif %}
+
+{% if logs %}<details class="card"><summary>AI call log ({{ logs|length }})</summary>
+{% for l in logs %}<details><summary>{{ l.step }} · {{ l.model }} · {{ l.prompt_version }} · {{ l.ms }}ms · ${{ '%.5f'|format(l.cost) }}{% if l.error %} · ERROR{% endif %}</summary><pre>{{ l.input }}
+
+→ {{ l.error or l.output }}</pre></details>{% endfor %}</details>{% endif %}
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='report.js') }}"></script>{% endblock %}

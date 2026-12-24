@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block body %}
+<section class="hero">
+  <h1>Practice behavioral interviews out loud</h1>
+  <p>An interviewer asks, listens, and follows up on what you actually said. Then you get specific feedback: answer quality, filler words, rambling, pauses, and the top 3 things to fix.</p>
+  {% if configured %}<a class="btn" href="/login">Sign in with Google</a>
+  {% else %}<p class="alert">Google sign-in isn't set up on this server yet.</p>{% endif %}
+  {% if dev_login %}<p><a href="/dev-login">Local test sign-in</a></p>{% endif %}
+</section>
+<div class="grid">
+  <div class="card"><h3>1. Set up</h3><p>Add a target role if you like, pick 3 or 5 questions, and test your mic.</p></div>
+  <div class="card"><h3>2. Answer by voice</h3><p>Take time to think. Your turn ends only when you say so (3 minute limit).</p></div>
+  <div class="card"><h3>3. Improve</h3><p>Read your report, replay your answers, and track your progress.</p></div>
+</div>
+{% endblock %}

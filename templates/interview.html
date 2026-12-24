@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="card narrow" id="room" data-interview="{{ it.id }}" data-turn='{{ turn|tojson }}'>
+  <p class="muted" id="label"></p>
+  <p class="who" id="who" role="status">Ready when you are</p>
+  <h2 id="question"></h2>
+  <div id="timerRow"><span id="timer">0:00</span><span class="muted"> / 3:00</span></div>
+  <div class="meter"><div id="level"></div></div>
+  <p class="error" id="err" role="alert"></p>
+  <div class="actions">
+    <button class="btn wide" id="main">Begin</button>
+    <button class="btn secondary" id="replay" hidden>Replay question</button>
+    <button class="btn danger" id="end">End interview</button>
+  </div>
+  <label class="choice"><input type="checkbox" id="showT" checked> Show transcript</label>
+  <div id="captions"><p id="live" class="muted" aria-live="off"></p><div id="transcript"></div></div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='interview.js') }}"></script>{% endblock %}

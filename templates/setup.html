@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="card narrow">
+  <h1>Set up your interview</h1>
+  <p class="alert" id="unsupported" hidden>This browser can't record audio. Use a current version of Chrome, Edge or Safari.</p>
+  <label for="role">Target role <span class="muted">(optional)</span></label>
+  <input id="role" maxlength="100" placeholder="e.g. Software intern">
+  <fieldset>
+    <legend>Length</legend>
+    <label class="choice"><input type="radio" name="length" value="3" checked> Short: 3 questions, about 10 min</label>
+    <label class="choice"><input type="radio" name="length" value="5"> Standard: 5 questions, about 20 min</label>
+  </fieldset>
+  <h3>Microphone check</h3>
+  <button class="btn secondary" id="mic">Test my microphone</button>
+  <div class="meter" aria-label="Microphone level"><div id="level"></div></div>
+  <p id="micStatus" role="status" class="muted">Press the button, then say something.</p>
+  <button class="btn wide" id="start" disabled>Start interview</button>
+  <p class="muted" id="quota">
+    {% if left is none %}Unlimited interviews (team account).
+    {% elif left %}{{ left }} of 3 interviews left today.
+    {% else %}No interviews left today. Resets {{ reset }}.{% endif %}
+  </p>
+  <p class="error" id="err" role="alert"></p>
+</div>
+{% endblock %}
+{% block scripts %}<script>window.QUOTA_OK = {{ 'false' if left == 0 else 'true' }};</script>
+<script src="{{ url_for('static', filename='setup.js') }}"></script>{% endblock %}

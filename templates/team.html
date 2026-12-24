@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Team view</h1>
+<div class="grid">
+  {% for label, v in [("Started", stats.started), ("Completed", stats.completed), ("Failed", stats.failed), ("Average rating", stats.rating), ("Average AI cost", stats.cost)] %}
+  <div class="card"><span class="muted">{{ label }}</span><h2>{{ v }}</h2></div>{% endfor %}
+</div>
+<p><a class="btn" href="/team/export">Export all (no audio)</a></p>
+{% for it in items %}
+  <div class="card"><a href="/report/{{ it.id }}"><b>{{ it.user.email }}</b> · {{ it.target_role or "General" }}<br><span class="muted">{{ it.started_at|when }} · {{ it.status }}{% if it.deleted %} · deleted by user{% endif %}{% if it.rating %} · rated {{ it.rating }}/5{% endif %}</span></a></div>
+{% else %}<p>No interviews yet.</p>{% endfor %}
+{% endblock %}
