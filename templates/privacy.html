@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Privacy Policy · Interview Simulator{% endblock %}
+{% block body %}
+<div class="card">
+<h1>Privacy Policy</h1>
+<p class="muted">Effective December 24, 2026. Interview Simulator is a student class project.</p>
+<h2>What we collect</h2>
+<ul>
+  <li><b>From Google sign-in:</b> your account ID, name and email address. We never see your password.</li>
+  <li><b>From interviews:</b> audio recordings (including the voice intro), transcripts, any other voices picked up, the target role you type, reports, ratings and comments.</li>
+  <li><b>Technical records:</b> what was sent to and received from the AI service, timing, cost and errors.</li>
+</ul>
+<h2>How we use it</h2>
+<p>To sign you in, run your practice interviews, write your feedback, limit daily use, and evaluate and improve the product. We do not sell it or use it for advertising.</p>
+<h2>Who can see or process it</h2>
+<ul>
+  <li>You, the project team and the course instructor.</li>
+  <li>OpenAI, which transcribes audio and writes questions and feedback.</li>
+  <li>Render, which hosts the site and database.</li>
+  <li>On computers, your browser's speech service, for live captions.</li>
+</ul>
+<h2>Keeping and deleting</h2>
+<p>Deleting an interview removes it from your History, but the team keeps its copy. {% if contact %}To ask about your data or ask for it to be erased, email <a href="mailto:{{ contact }}">{{ contact }}</a>.{% endif %}</p>
+<h2>Cookies</h2>
+<p>We use one cookie to keep you signed in.</p>
+</div>
+{% endblock %}

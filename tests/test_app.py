@@ -144,3 +144,9 @@ def test_voice_match_problems_keep_everything(monkeypatch):
     post(c, f"/api/interviews/{iid}/voice", content_type="multipart/form-data",
          data={"audio": (io.BytesIO(b"x" * 2000), "i.webm", "audio/webm")})
     assert answer(c, turn_of(c, iid)).json["transcript"] == TEXT
+
+def test_legal_pages_are_public():
+    c = web.app.test_client()
+    for url in ("/privacy", "/terms", "/static/logo.png"):
+        assert c.get(url).status_code == 200
+    assert 'href="/privacy"' in c.get("/").text

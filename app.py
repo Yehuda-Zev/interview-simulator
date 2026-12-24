@@ -77,7 +77,9 @@ def close_db(_):
 def inject():
     session.setdefault("csrf", secrets.token_hex(16))
     return {"user": g.get("user"), "csrf": session["csrf"], "staff": staff,
-            "dev_login": DEV_LOGIN}
+            "dev_login": DEV_LOGIN,
+            "contact": os.environ.get("CONTACT_EMAIL", ""),
+            "site_verification": os.environ.get("GOOGLE_SITE_VERIFICATION", "")}
 
 def fail(message, code=400, **extra):
     if request.path.startswith("/api/"):
@@ -260,6 +262,14 @@ def delete(iid):
     visible(iid, owner_only=True).deleted = True
     g.db.commit()
     return redirect(url_for("history"))
+
+@app.route("/privacy")
+def privacy():
+    return render_template("privacy.html")
+
+@app.route("/terms")
+def terms():
+    return render_template("terms.html")
 
 @app.route("/help")
 def help_page():

@@ -5,12 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="csrf" content="{{ csrf }}">
 <title>{% block title %}Interview Simulator{% endblock %}</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎙️</text></svg>">
+<link rel="icon" href="{{ url_for('static', filename='logo.png') }}">
+{% if site_verification %}<meta name="google-site-verification" content="{{ site_verification }}">{% endif %}
 <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
 <header>
-  <a class="brand" href="/">🎙️ Interview Simulator</a>
+  <a class="brand" href="/"><img src="{{ url_for('static', filename='logo.png') }}" width="28" height="28" alt="">Interview Simulator</a>
   <nav>
     {% if user %}
       <a href="/setup">Practice</a><a href="/history">History</a>
@@ -21,6 +22,7 @@
   </nav>
 </header>
 <main>{% block body %}{% endblock %}</main>
+<footer><a href="/privacy">Privacy Policy</a> · <a href="/terms">Terms of Service</a></footer>
 <script src="{{ url_for('static', filename='app.js') }}"></script>
 {% block scripts %}{% endblock %}
 </body>
